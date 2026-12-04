@@ -1,14 +1,18 @@
-"""Static checks of the packaging settings in pyproject.toml.
+"""Static checks of the packaging settings: pyproject.toml and the uv.lock wiring.
 
 The package list is written out by hand, because the built-in skills are mapped in
 from the chart folder (k8s_servant/_knowledge). These tests catch a new subpackage
 that was never added, or skills that would be left out of the wheel. The real wheel
-is built and installed in CI (the package job in .github/workflows/ci.yml).
+is built and installed in CI (the package job in .github/workflows/ci.yml). uv.lock is the
+tested dependency set, so release-please, Dependabot and CI must all keep it current.
 """
 
+import json
 import re
 import tomllib
 from pathlib import Path
+
+import yaml
 
 from k8s_servant.config import CHECKOUT_KNOWLEDGE_DIR
 
@@ -39,3 +43,34 @@ def test_the_pypi_page_links_only_absolute_urls():
     assert targets
     for target in filter(None, (t for group in targets for t in group)):
         assert target.startswith("https://"), f"README.pypi.md: use an absolute https:// link, not {target}"
+
+
+def test_release_please_bumps_the_version_inside_uv_lock():
+    # uv.lock records the project's own version, so a release bump must update it too.
+    config = json.loads((ROOT / "release-please-config.json").read_text())
+    extra = config["packages"]["."]["extra-files"]
+    assert {
+        "type": "toml",
+        "path": "uv.lock",
+        "jsonpath": "$.package[?(@.name.value=='k8s-servant')].version",
+    } in extra
+
+
+def test_dependabot_updates_the_lock():
+    updates = yaml.safe_load((ROOT / ".github/dependabot.yml").read_text())["updates"]
+    ecosystems = [u["package-ecosystem"] for u in updates]
+    assert "uv" in ecosystems and "pip" not in ecosystems
+
+
+def test_the_lock_is_committed():
+    assert (ROOT / "uv.lock").is_file()
+
+
+def test_uv_pins_agree():
+    # Dependabot does not update `uv==` pins in run lines, so they are bumped by hand;
+    # this keeps CI, the image and the release on the same uv.
+    files = [*(ROOT / ".github/workflows").glob("*.yml"), ROOT / "Dockerfile"]
+    pins = {pin for f in files for pin in re.findall(r"\buv==([0-9][0-9.]*)", f.read_text())}
+    lint = (ROOT / ".github/workflows/ci.yml").read_text()
+    assert "uv lock --check" in lint
+    assert len(pins) == 1, f"different uv pins: {sorted(pins)}"

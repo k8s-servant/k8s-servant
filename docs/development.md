@@ -218,6 +218,22 @@ The draft, the questions and the re-scan pick up a new row without other changes
 Components outside the catalog are not recognised yet; see
 [#67](https://github.com/k8s-servant/k8s-servant/issues/67).
 
+### Change a dependency
+
+`uv.lock` is the tested set of dependencies: CI and the image install exactly what it
+lists. `pyproject.toml` keeps the version ranges that users of `pip install k8s-servant`
+get.
+
+1. Change the range in `pyproject.toml`.
+2. Run `uv lock` (uv is pinned in CI; `pip install uv==0.13.12` gives the same one).
+3. `pip install -e '.[dev,azure]'` and `pytest`.
+4. Commit `pyproject.toml` and `uv.lock` together. CI runs `uv lock --check` and fails
+      if they disagree.
+
+To move every pin to the newest version the ranges allow, run `uv lock --upgrade`.
+Dependabot does this weekly as a PR. The `uv==` pins in the workflows and the
+Dockerfile are bumped by hand, all at once (`tests/test_packaging.py` checks they agree).
+
 ## Before you commit
 
 ```bash

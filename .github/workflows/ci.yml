@@ -25,6 +25,9 @@ jobs:
         with:
           python-version: "3.14"
           cache: pip
+      - run: pip install uv==0.13.12
+      # pyproject.toml and uv.lock must agree; uv prints "run `uv lock`" when they don't.
+      - run: uv lock --check
       - run: pip install -e '.[dev,azure]'
       - run: ruff check --output-format=github .
       - run: ruff format --check .
