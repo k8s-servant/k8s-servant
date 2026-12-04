@@ -34,12 +34,16 @@ RUN curl -fsSLO "https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/${TARGET
     install -m 0755 kubectl /usr/local/bin/kubectl
 
 # Install the package and its dependencies into /install (not editable, no tests or
-# docs): the runtime stage copies this one folder.
+# docs): the runtime stage copies this one folder. The dependencies are exactly the set
+# CI tested (uv.lock), hash-checked; uv only exports the lock and stays in this stage.
 WORKDIR /build
-COPY pyproject.toml README.pypi.md LICENSE NOTICE ./
+COPY pyproject.toml uv.lock README.pypi.md LICENSE NOTICE ./
 COPY k8s_servant ./k8s_servant
 COPY charts/k8s-servant/knowledge ./charts/k8s-servant/knowledge
-RUN pip install --no-cache-dir --prefix=/install '.[azure]'
+RUN pip install --no-cache-dir uv==0.13.12 && \
+    uv export --frozen --format requirements.txt --extra azure --no-emit-project -o /tmp/requirements.txt && \
+    pip install --no-cache-dir --require-hashes --no-deps --prefix=/install -r /tmp/requirements.txt && \
+    pip install --no-cache-dir --no-deps --prefix=/install .
 
 # ========================
 # Runtime stage

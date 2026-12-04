@@ -60,3 +60,17 @@ def test_the_build_gets_the_built_in_skills():
     # install in the builder stage fails without it.
     assert "COPY charts/k8s-servant/knowledge ./charts/k8s-servant/knowledge" in DOCKERFILE
     assert "!charts/k8s-servant/knowledge" in DOCKERIGNORE.splitlines()
+
+
+def test_the_image_installs_the_locked_set_with_hashes():
+    # The image runs the same dependency versions CI tested (uv.lock), hash-checked.
+    builder = DOCKERFILE.split("# Runtime stage")[0]
+    assert "uv.lock" in builder
+    assert "uv export --frozen" in builder
+    assert "--require-hashes" in builder
+
+
+def test_runtime_image_has_no_uv():
+    # uv is needed only to export the lock in the builder stage.
+    runtime = DOCKERFILE.split("# Runtime stage")[1]
+    assert not re.search(r"\buv\b", runtime)
