@@ -207,4 +207,4 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TAG: ${{ needs.release-please.outputs.tag_name }}
           VERSION: ${{ needs.release-please.outputs.version }}
-        run: gh release upload "${TAG}" "k8s-servant-${VERSION}-requirements.txt"
+        run: gh release upload --clobber "${TAG}" "k8s-servant-${VERSION}-requirements.txt"

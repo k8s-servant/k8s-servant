@@ -231,7 +231,7 @@ get.
       if they disagree.
 
 To move every pin to the newest version the ranges allow, run `uv lock --upgrade`.
-Dependabot does this weekly as a PR. The `uv==` pins in the workflows and the
+Dependabot proposes the same weekly as a PR, for the transitive pins too. The `uv==` pins in the workflows and the
 Dockerfile are bumped by hand, all at once (`tests/test_packaging.py` checks they agree).
 
 ## Before you commit

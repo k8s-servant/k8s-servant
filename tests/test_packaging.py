@@ -82,3 +82,18 @@ def test_ci_installs_the_locked_set():
         run = "\n".join(step.get("run", "") for step in jobs[name]["steps"])
         assert "uv export --frozen" in run and "--require-hashes" in run, name
         assert "pip install -e '.[" not in run, name
+
+
+def test_dependabot_updates_transitive_pins_too():
+    # By default Dependabot only bumps the dependencies named in pyproject.toml; the
+    # rest of uv.lock (cryptography, urllib3, ...) would then never get security fixes.
+    updates = yaml.safe_load((ROOT / ".github/dependabot.yml").read_text())["updates"]
+    uv = next(u for u in updates if u["package-ecosystem"] == "uv")
+    assert {"dependency-type": "all"} in uv.get("allow", [])
+
+
+def test_a_rerun_of_the_release_upload_replaces_the_asset():
+    # A re-run after a partial failure must not stop on "asset already exists".
+    jobs = yaml.safe_load((ROOT / ".github/workflows/release-please.yml").read_text())["jobs"]
+    run = "\n".join(step.get("run", "") for step in jobs["release-assets"]["steps"])
+    assert "gh release upload" in run and "--clobber" in run

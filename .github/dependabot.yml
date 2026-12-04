@@ -4,6 +4,10 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # Every pin in uv.lock, not only the dependencies named in pyproject.toml, so the
+    # transitive ones (cryptography, urllib3, ...) get their fixes too.
+    allow:
+      - dependency-type: all
     cooldown:
       default-days: 7
     commit-message:
