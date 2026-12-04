@@ -159,6 +159,20 @@ jobs:
           print(DEFAULT_KNOWLEDGE_DIR, sorted(skills))
           assert "site-packages" in str(DEFAULT_KNOWLEDGE_DIR) and len(skills) == int(os.environ["EXPECTED"])
           '
+      # The release attaches this file; it must install on a clean machine with every
+      # hash checked, the project's own line included. On main the version is often
+      # already on PyPI with other hashes, so the dependencies are downloaded first
+      # (hash-checked) and the file is installed offline, taking the project from dist/.
+      - name: Install the release requirements file with hashes
+        run: |
+          pip install uv==0.13.12
+          VERSION=$(python -c "import tomllib;print(tomllib.load(open('pyproject.toml','rb'))['project']['version'])")
+          uv export --frozen --format requirements.txt --extra azure --no-emit-project -o "${RUNNER_TEMP}/exported.txt"
+          python scripts/release_requirements.py "${RUNNER_TEMP}/exported.txt" dist "${VERSION}" > "${RUNNER_TEMP}/requirements.txt"
+          python -m venv "${RUNNER_TEMP}/locked"
+          "${RUNNER_TEMP}/locked/bin/pip" download --require-hashes --no-deps -r "${RUNNER_TEMP}/exported.txt" -d "${RUNNER_TEMP}/wheelhouse"
+          "${RUNNER_TEMP}/locked/bin/pip" install --no-index --find-links "${RUNNER_TEMP}/wheelhouse" --find-links dist --require-hashes -r "${RUNNER_TEMP}/requirements.txt"
+          "${RUNNER_TEMP}/locked/bin/k8s-servant" --help > /dev/null
 
   result:
     # The one check the branch ruleset requires, so jobs can be added or renamed freely.
