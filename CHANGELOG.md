@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.4.1](https://github.com/k8s-servant/k8s-servant/compare/v0.4.0...v0.4.1) (2026-12-04)
+
+
+### Documentation
+
+* fold sidebar sections except the one you are reading ([#98](https://github.com/k8s-servant/k8s-servant/issues/98)) ([92504e4](https://github.com/k8s-servant/k8s-servant/commit/92504e4d85ff5e15b83fd845548a3c31161d25e5))
+
+
+### Build
+
+* one locked, hash-checked dependency set for CI, the image and releases ([#100](https://github.com/k8s-servant/k8s-servant/issues/100)) ([bd47ae0](https://github.com/k8s-servant/k8s-servant/commit/bd47ae08cfadefd01bb07b2d09cefd05653d63ee))
+
 ## [0.4.0](https://github.com/k8s-servant/k8s-servant/compare/v0.3.1...v0.4.0) (2026-11-12)
 
 
