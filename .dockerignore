@@ -1,5 +1,6 @@
 # Keep the build context small and free of local state and credentials. The image
-# needs only pyproject.toml, README.pypi.md, the k8s_servant package and the built-in skills.
+# needs only pyproject.toml, uv.lock, README.pypi.md, the k8s_servant package and the
+# built-in skills.
 
 # Local settings and memory (may hold endpoints, findings, notes)
 .env

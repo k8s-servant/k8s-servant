@@ -27,6 +27,7 @@ helm template k8s-servant charts/k8s-servant -f examples/values-azure.yaml   # r
 docker build -t k8s-servant:dev .                               # image
 python -m build && twine check --strict dist/*                  # PyPI package (sdist + wheel)
 pip install -e '.[docs]' && zensical build --strict             # docs site (k8s-servant.dev)
+uv lock                                                         # after changing dependencies in pyproject.toml
 ```
 
 ## Architecture in brief
@@ -87,6 +88,8 @@ pip install -e '.[docs]' && zensical build --strict             # docs site (k8s
   because the built-in skills are mapped in from the chart folder as
   `k8s_servant/_knowledge`. Add a new subpackage there (`tests/test_packaging.py`
   checks). The PyPI page is `README.pypi.md`: absolute links only.
+- **Dependencies:** change `pyproject.toml`, run `uv lock`, commit both; CI checks they
+  agree. `uv.lock` is the set CI and the image install. Keep every `uv==` pin the same.
 - **Changelog:** never create or edit `CHANGELOG.md`. release-please writes it, and only
   produces a clean file when it starts absent or empty.
 - **Release signing identity:** releases are signed keyless as
