@@ -28,7 +28,12 @@ jobs:
       - run: pip install uv==0.13.12
       # pyproject.toml and uv.lock must agree; uv prints "run `uv lock`" when they don't.
       - run: uv lock --check
-      - run: pip install -e '.[dev,azure]'
+      # Install exactly the locked, hash-checked set (uv.lock), then the project itself.
+      - name: Install the locked dependencies
+        run: |
+          uv export --frozen --format requirements.txt --extra dev --extra azure --no-emit-project -o "${RUNNER_TEMP}/requirements.txt"
+          pip install --require-hashes --no-deps -r "${RUNNER_TEMP}/requirements.txt"
+          pip install --no-deps -e .
       - run: ruff check --output-format=github .
       - run: ruff format --check .
 
@@ -51,7 +56,13 @@ jobs:
           cache: pip
       # The chart tests render the chart with helm; without it they would be skipped.
       - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
-      - run: pip install -e '.[dev,azure]'
+      - run: pip install uv==0.13.12
+      # Install exactly the locked, hash-checked set (uv.lock), then the project itself.
+      - name: Install the locked dependencies
+        run: |
+          uv export --frozen --format requirements.txt --extra dev --extra azure --no-emit-project -o "${RUNNER_TEMP}/requirements.txt"
+          pip install --require-hashes --no-deps -r "${RUNNER_TEMP}/requirements.txt"
+          pip install --no-deps -e .
       - run: pytest --cov=k8s_servant --cov-report=term-missing --cov-report=xml
       - if: matrix.python == '3.14'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

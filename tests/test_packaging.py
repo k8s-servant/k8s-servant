@@ -74,3 +74,11 @@ def test_uv_pins_agree():
     lint = (ROOT / ".github/workflows/ci.yml").read_text()
     assert "uv lock --check" in lint
     assert len(pins) == 1, f"different uv pins: {sorted(pins)}"
+
+
+def test_ci_installs_the_locked_set():
+    jobs = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text())["jobs"]
+    for name in ("lint", "test"):
+        run = "\n".join(step.get("run", "") for step in jobs[name]["steps"])
+        assert "uv export --frozen" in run and "--require-hashes" in run, name
+        assert "pip install -e '.[" not in run, name
