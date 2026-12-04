@@ -6,11 +6,18 @@ from k8s_servant.llm.errors import MODEL_ERRORS, explain_model_error, model_erro
 from k8s_servant.llm.types import ModelCallFailed, ModelOutputTruncated
 
 
+def make_request():
+    """The request an SDK error carries; the SDK requires a real one."""
+    import httpx2
+
+    return httpx2.Request("POST", "https://api.example.com/v1/x")
+
+
 def make_status_error(status, body="boom"):
     """An openai.APIStatusError of the given status, as the SDK raises it."""
     import httpx2
 
-    request = httpx2.Request("POST", "https://api.example.com/v1/x")
+    request = make_request()
     response = httpx2.Response(status, request=request, json={"error": {"message": body}})
     return openai.APIStatusError(body, response=response, body={"error": {"message": body}})
 
@@ -52,12 +59,12 @@ def test_other_providers_hints_by_status(status, text):
 
 
 def test_connection_and_timeout_hints():
-    request = openai.APIConnectionError(request=None)
+    request = openai.APIConnectionError(request=make_request())
     assert "cannot reach LLM_ENDPOINT" in explain_model_error(request, "ollama")
     assert "docs/model-providers.md" in explain_model_error(request, "ollama")
     assert "docs/providers/foundry/setup.md" not in explain_model_error(request, "ollama")
     assert "docs/providers/foundry/setup.md, section Networking" in explain_model_error(request, "foundry")
-    timeout = openai.APITimeoutError(request=None)
+    timeout = openai.APITimeoutError(request=make_request())
     assert "LLM_TIMEOUT_SECONDS" in explain_model_error(timeout, "ollama")
 
 
@@ -105,7 +112,9 @@ FOUNDRY_HOST = "https://my-resource.services.ai.azure.com"
 
 def test_connection_hint_for_a_foundry_endpoint_points_at_the_networking_docs():
     config = _config("anthropic", FOUNDRY_HOST, LLM_API_KEY="sk-test-key")
-    assert "docs/providers/foundry/setup.md" in model_error_text(openai.APIConnectionError(request=None), config)
+    assert "docs/providers/foundry/setup.md" in model_error_text(
+        openai.APIConnectionError(request=make_request()), config
+    )
 
 
 def test_claude_on_foundry_with_entra_gets_the_foundry_role_hint():
