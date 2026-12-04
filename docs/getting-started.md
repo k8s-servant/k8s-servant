@@ -15,6 +15,8 @@ k8s-servant --help
 Foundry with Entra ID sign-in also needs the `azure` extra:
 `uv tool install 'k8s-servant[azure]'`. To run it once without installing, use
 `uvx k8s-servant ...` in place of `k8s-servant ...`.
+To install exactly the versions a release was tested with, see
+[Install the exact tested versions](verifying-releases.md#install-the-exact-tested-versions).
 
 To work on the code instead, install from a clone:
 

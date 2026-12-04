@@ -25,6 +25,7 @@ it, by hand or automatically in a cluster.
 - [Enforce it in the cluster](#enforce-it-in-the-cluster)
 - [SBOM and provenance](#sbom-and-provenance)
 - [The PyPI package](#the-pypi-package)
+- [Install the exact tested versions](#install-the-exact-tested-versions)
 - [For maintainers](#for-maintainers)
 
 ## How the signing works
@@ -280,6 +281,31 @@ uvx pypi-attestations verify pypi --repository https://github.com/k8s-servant/k8
   pypi:k8s_servant-<version>-py3-none-any.whl
 ```
 
+## Install the exact tested versions
+
+`pip install k8s-servant` takes the newest dependency versions its ranges allow, which
+may be newer than anything the release was tested with. Each GitHub Release therefore
+attaches `k8s-servant-<version>-requirements.txt`: the dependency set from the
+repository's `uv.lock` (the same set CI tested and the image is built from), plus
+`k8s-servant` itself, every line with its sha256 hashes. It includes the `azure` extra,
+so one file serves every model provider.
+
+Download it, check it was built by this repository's release workflow, and install it
+with hash checks:
+
+```bash
+gh release download v<version> -R k8s-servant/k8s-servant -p 'k8s-servant-*-requirements.txt'
+gh attestation verify k8s-servant-<version>-requirements.txt --repo k8s-servant/k8s-servant \
+  --signer-workflow k8s-servant/k8s-servant/.github/workflows/release-please.yml
+python3 -m venv ~/.local/k8s-servant
+~/.local/k8s-servant/bin/pip install --require-hashes -r k8s-servant-<version>-requirements.txt
+~/.local/k8s-servant/bin/k8s-servant --help
+```
+
+pip refuses to install anything whose hash does not match. `uv tool install
+k8s-servant==<version> --constraints <file>` pins the same versions but does **not**
+check the hashes; use the venv above when the hashes matter.
+
 ## For maintainers
 
 - The identity above is derived from the workflow **file path** and the **branch** the
@@ -289,7 +315,8 @@ uvx pypi-attestations verify pypi --repository https://github.com/k8s-servant/k8
   `examples/flux-helmrelease.yaml` in the same PR.
 - The identity names the workflow file and the branch, **not the job**. Any job in
   `release-please.yml` with `id-token: write` can sign as this identity, so keep that
-  permission limited to the `publish image`, `publish chart` and `publish to PyPI` jobs, and review any
+  permission limited to the `publish image`, `publish chart`, `publish to PyPI` and
+  `attach requirements to the release` jobs, and review any
   new job in that file with this in mind. See
   [ci-and-releases.md](ci-and-releases.md#release-pleaseyml-versions-and-published-artifacts).
 - The SBOM and provenance are covered by the signature because the workflow signs the
